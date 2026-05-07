@@ -757,7 +757,7 @@ def _validate_ollama_base_url(url: str) -> None:
 def detect_backend() -> str | None:
     """Return the name of whichever backend has an API key set, or None.
 
-    Priority: gemini → kimi → claude → openai → bedrock → ollama (last, opt-in).
+    Priority: gemini → kimi → claude → openai → ollama → bedrock.
 
     Ollama is intentionally checked LAST so a paid API key (Anthropic/OpenAI/etc.)
     is never silently shadowed by an incidental OLLAMA_BASE_URL in the environment
@@ -768,10 +768,14 @@ def detect_backend() -> str | None:
     for backend in ("gemini", "kimi", "claude", "openai"):
         if _get_backend_api_key(backend):
             return backend
-    if os.environ.get("AWS_PROFILE") or os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION"):
-        return "bedrock"
     ollama_url = os.environ.get("OLLAMA_BASE_URL")
     if ollama_url:
         _validate_ollama_base_url(ollama_url)
         return "ollama"
+    if os.environ.get("GRAPHIFY_BEDROCK_AUTO") and (
+        os.environ.get("AWS_PROFILE")
+        or os.environ.get("AWS_REGION")
+        or os.environ.get("AWS_DEFAULT_REGION")
+    ):
+        return "bedrock"
     return None
